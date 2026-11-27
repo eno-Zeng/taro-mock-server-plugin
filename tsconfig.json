@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2019",
+    "module": "CommonJS",
+    "moduleResolution": "Node10",
+    "lib": [
+      "ES2019"
+    ],
+    "types": [
+      "node"
+    ],
+    "rootDir": "src",
+    "outDir": "dist",
+    "esModuleInterop": true,
+    "declaration": true,
+    "skipLibCheck": true,
+    "noEmitOnError": true,
+    "listEmittedFiles": true
+  },
+  "include": [
+    "src/index.ts"
+  ],
+  "exclude": [
+    "dist",
+    "node_modules"
+  ]
+}
