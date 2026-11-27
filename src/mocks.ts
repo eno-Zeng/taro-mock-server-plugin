@@ -8,7 +8,7 @@ class Mocks {
   constructor(options: MockServiceOptions) {
     const { mocks, mockDir } = options;
     if (mocks) this.mocks = mocks;
-    else this.mocks = Mocks.getMocks(mockDir || "mock");
+    else this.mocks = Mocks.getMocks(mockDir);
   }
 
   // 获取目录下的所有 mock 对象

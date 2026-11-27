@@ -26,8 +26,7 @@ export default (ctx: IPluginContext, options: MockServiceOptions) => {
         .pattern(
           joi.string(),
           joi.alternatives().try(joi.object(), joi.function()),
-        )
-        .default({}),
+        ),
       mockDir: joi.string().default("mock"),
     });
   });
