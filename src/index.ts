@@ -2,7 +2,7 @@ import type { IPluginContext } from "@tarojs/service";
 import type { MockServiceOptions } from "./type";
 import MockService from "./service";
 
-export type { MockItem, MockItemKey, MockServiceOptions } from "./type";
+export type { MockServiceOptions } from "./type"; 
 
 const onStopService = (Service: MockService) => {
   process.on("exit", Service.stop);

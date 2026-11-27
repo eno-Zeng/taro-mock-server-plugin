@@ -1,18 +1,18 @@
 import { IPluginContext } from "@tarojs/service";
-import { MockItemKey, MockServiceOptions } from "./type";
+import { RouteKey, MockServiceOptions, RouteOptions } from "./type";
 import http, { Server } from "http";
-import Mocks from "./mocks";
+import { loadRouteOptions, getRouteByKey } from "./routes";
 
 export default class MockService {
   private ctx: IPluginContext;
   private options: MockServiceOptions;
   private server: Server | null = null;
-  private mocks: Mocks;
+
+
 
   constructor(ctx: IPluginContext, options: MockServiceOptions) {
     this.ctx = ctx;
     this.options = options;
-    this.mocks = new Mocks(options);
   }
 
   private getRequestBody(req: http.IncomingMessage) {
@@ -38,7 +38,8 @@ export default class MockService {
     });
   }
 
-  start() {
+  async start() {
+    await loadRouteOptions(this.options);
     this.server = http.createServer(async (req, res) => {
       res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader(
@@ -60,20 +61,20 @@ export default class MockService {
         return;
       }
 
-      const key = `${method.toUpperCase()} ${pathname}` as MockItemKey;
+      const key = `${method.toUpperCase()} ${pathname}` as RouteKey;
 
       console.log("Mock 请求: ", key);
 
-      const mock = this.mocks.getMockByKey(key);
-      if (mock) {
-        const isFunctionHandler = typeof mock === "function";
+      const route = getRouteByKey(key);
+      if (route) {
+        const isFunctionHandler = typeof route === "function";
         let result;
         if (isFunctionHandler) {
           const body = await this.getRequestBody(req);
           console.log("Mock 请求参数: ", body);
-          result = await mock(body, req.headers);
+          result = await route(body, req.headers);
         } else {
-          result = mock;
+          result = route;
         }
         res.statusCode = 200;
         res.end(JSON.stringify(result));

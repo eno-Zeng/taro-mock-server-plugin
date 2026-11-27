@@ -1,15 +1,17 @@
 type Methods = "GET" | "POST" | "PUT" | "DELETE";
 
-export type MockItemKey = `${Methods} ${string}`;
+export type RouteKey = `${Methods} ${string}`;
+
+export type RouteOptions = Record<
+  RouteKey,
+  any | ((req: Request) => any | Promise<any>)
+>;
+
 
 export interface MockServiceOptions {
   host: string;
   port: number;
-  mocks?: MockItem;
+  mocks?: RouteOptions;
   mockDir?: string;
 }
 
-export type MockItem = Record<
-  MockItemKey,
-  any | ((req: Request) => any | Promise<any>)
->;
