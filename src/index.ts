@@ -1,8 +1,15 @@
 import type { IPluginContext } from "@tarojs/service";
 import type { MockServiceOptions } from "./type";
+import { DEFAULT_MOCK_SERVICE_OPTIONS } from "./constants";
 import { startServe, stopServer } from "./server";
 
-export type { MockServiceOptions } from "./type"; 
+export type {
+  MockRouteHandler,
+  MockRouteResult,
+  MockServiceOptions,
+  RouteKey,
+  RouteOptions,
+} from "./type";
 
 const onStopService = () => {
   process.on("exit", stopServer);
@@ -16,21 +23,15 @@ const onStopService = () => {
   });
 };
 
-export default (ctx: IPluginContext, options: MockServiceOptions) => {
+export default (ctx: IPluginContext, options: MockServiceOptions = {}) => {
   ctx.addPluginOptsSchema((joi) => {
     return joi.object<MockServiceOptions>({
-      host: joi.string().default("localhost"),
-      port: joi.number().default(3000),
-      mocks: joi
-        .object()
-        .pattern(
-          joi.string(),
-          joi.alternatives().try(joi.object(), joi.function()),
-        ),
-      mockDir: joi.string().default("mock"),
+      host: joi.string().default(DEFAULT_MOCK_SERVICE_OPTIONS.host),
+      port: joi.number().default(DEFAULT_MOCK_SERVICE_OPTIONS.port),
+      mocks: joi.object().pattern(joi.string(), joi.any()),
+      mockDir: joi.string().default(DEFAULT_MOCK_SERVICE_OPTIONS.mockDir),
     });
   });
-
 
   ctx.onBuildComplete(async () => {
     await startServe(ctx, options);

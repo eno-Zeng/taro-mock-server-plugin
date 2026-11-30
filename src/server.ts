@@ -1,28 +1,45 @@
-import { IPluginContext } from "@tarojs/service";
-import { RouteKey, MockServiceOptions, RouteOptions } from "./type";
-import http, { Server } from "http";
+import type { IPluginContext } from "@tarojs/service";
+import type { MockServiceOptions, RouteKey } from "./type";
+import { DEFAULT_MOCK_SERVICE_OPTIONS } from "./constants";
+import http from "http";
 import { loadRouteOptions, getRouteByKey } from "./routes";
 
-const getRequestBody = async (req: http.IncomingMessage) => {
+class InvalidRequestBodyError extends Error {}
+
+const BODY_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
+
+const getRequestUrl = (req: http.IncomingMessage) =>
+  new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+
+const getRequestBody = async (req: http.IncomingMessage): Promise<any> => {
   return new Promise((resolve, reject) => {
-    let body: Record<string, any> = {};
-    if (["POST", "PUT"].includes(req.method || "")) {
-      const chunks: Buffer[] = [];
-      req.on("data", (chunk) => {
-        chunks.push(Buffer.from(chunk));
-      });
-      req.on("end", () => {
-        body = JSON.parse(Buffer.concat(chunks).toString());
-        resolve(body);
-      });
-      req.on("error", (err) => {
-        console.error("Mock 服务请求体解析错误:", err);
-        reject(err);
-      });
-    } else {
-      const url = new URL(req.url!, `http://${req.headers.host}`);
-      resolve(Object.fromEntries(url.searchParams.entries()));
+    const query = Object.fromEntries(getRequestUrl(req).searchParams.entries());
+    if (!BODY_METHODS.includes(req.method?.toUpperCase() || "")) {
+      resolve(query);
+      return;
     }
+
+    const chunks: Buffer[] = [];
+    req.on("data", (chunk) => {
+      chunks.push(Buffer.from(chunk));
+    });
+    req.on("end", () => {
+      const rawBody = Buffer.concat(chunks).toString();
+      if (!rawBody.trim()) {
+        resolve(query);
+        return;
+      }
+
+      try {
+        resolve(JSON.parse(rawBody));
+      } catch {
+        reject(new InvalidRequestBodyError("请求体必须是有效的 JSON"));
+      }
+    });
+    req.on("error", (err) => {
+      console.error("Mock 服务请求体读取错误:", err);
+      reject(err);
+    });
   });
 };
 
@@ -37,7 +54,7 @@ const handleNotFoundRequest = (res: http.ServerResponse) => {
 };
 
 const getResponse = async (
-  route: ReturnType<typeof getRouteByKey>,
+  route: Exclude<ReturnType<typeof getRouteByKey>, undefined>,
   req: http.IncomingMessage,
 ) => {
   if (typeof route !== "function") return route;
@@ -50,31 +67,49 @@ const handleRequest = async (
   req: http.IncomingMessage,
   res: http.ServerResponse,
 ) => {
-  const { url, method = "GET" } = req;
-  const { pathname } = new URL(url, `http://${req.headers.host}`);
+  const { method = "GET" } = req;
+  const { pathname } = getRequestUrl(req);
 
   if (method === "OPTIONS") return handleOptionsRequest(res);
 
   const key = `${method.toUpperCase()} ${pathname}` as RouteKey;
-
   console.log("Mock 请求: ", key);
 
   const route = getRouteByKey(key);
-  if (!route) return handleNotFoundRequest(res);
+  if (route === undefined) return handleNotFoundRequest(res);
 
-  let result = await getResponse(route, req);
+  const result = await getResponse(route, req);
+  const responseBody = JSON.stringify(result) ?? "";
   res.statusCode = 200;
-  res.end(JSON.stringify(result));
-  console.log(`Mock 请求 ${key} 处理完成, 返回结果: ${JSON.stringify(result)}`);
+  res.end(responseBody);
+  console.log(`Mock 请求 ${key} 处理完成, 返回结果: ${responseBody}`);
+};
+
+const handleRequestError = (error: unknown, res: http.ServerResponse) => {
+  console.error("Mock 请求处理失败:", error);
+  if (res.headersSent) {
+    res.end();
+    return;
+  }
+
+  const isBadRequest = error instanceof InvalidRequestBodyError;
+  res.statusCode = isBadRequest ? 400 : 500;
+  res.end(
+    JSON.stringify({
+      error: isBadRequest ? error.message : "Internal Server Error",
+    }),
+  );
 };
 
 let server: http.Server | null = null;
 export const startServe = async (
   ctx: IPluginContext,
-  options: MockServiceOptions,
+  options: MockServiceOptions = {},
 ) => {
-  await loadRouteOptions(options);
-  server = http.createServer(async (req, res) => {
+  await loadRouteOptions(options, ctx.helper);
+  const host = options.host ?? DEFAULT_MOCK_SERVICE_OPTIONS.host;
+  const port = options.port ?? DEFAULT_MOCK_SERVICE_OPTIONS.port;
+  const currentServer = http.createServer((req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader(
       "Access-Control-Allow-Methods",
@@ -85,23 +120,37 @@ export const startServe = async (
       "Content-Type, Authorization",
     );
     res.setHeader("Content-Type", "application/json");
-    handleRequest(req, res);
+    void handleRequest(req, res).catch((error) => {
+      handleRequestError(error, res);
+    });
   });
-  server.listen(options.port, options.host, () => {
-    console.log(
-      ctx,
-      `mock 服务启动成功， 地址：http://${options.host}:${options.port}`,
-    );
+  server = currentServer;
+
+  currentServer.on("error", (error) => {
+    console.error("mock 服务运行错误:", error);
   });
-  server.on("close", () => {
+  currentServer.on("close", () => {
+    if (server === currentServer) server = null;
     console.log("mock 服务已停止");
+  });
+
+  await new Promise<void>((resolve, reject) => {
+    const onStartupError = (error: Error) => {
+      if (server === currentServer) server = null;
+      reject(error);
+    };
+    currentServer.once("error", onStartupError);
+    currentServer.listen(port, host, () => {
+      currentServer.off("error", onStartupError);
+      console.log(`mock 服务启动成功，地址：http://${host}:${port}`);
+      resolve();
+    });
   });
 };
 
 export const stopServer = () => {
-  if (server) {
-    server.close(() => {
-      console.log("mock 服务已停止");
-    });
-  }
+  const currentServer = server;
+  if (!currentServer) return;
+  server = null;
+  if (currentServer.listening) currentServer.close();
 };

@@ -1,23 +1,58 @@
-import { RouteOptions, RouteKey, MockServiceOptions } from "./type";
+import type { IPluginContext } from "@tarojs/service";
+import type { MockServiceOptions, RouteKey, RouteOptions } from "./type";
+import { DEFAULT_MOCK_SERVICE_OPTIONS } from "./constants";
 import fs from "fs";
 import path from "path";
 
-const routeOptions: RouteOptions = {};
+let routeOptions: RouteOptions = {};
 
-const loadFileList = (filePathList: string[]) => Promise.all(filePathList.map((file) => import(file)));
+const loadFileList = (filePathList: string[]) =>
+  Promise.all(filePathList.map((file) => import(file)));
 
-export const loadRouteOptions = async (options: MockServiceOptions) => {
-  const { mocks, mockDir } = options;
-  if (mocks) return mocks;
-  const filePathList = fs.readdirSync(mockDir)
-    .filter((file) => [".ts", ".js"].includes(path.extname(file)))
-    .map((file) => (path.join(process.cwd(), mockDir, file)))
+const registerTypeScriptMocks = (
+  mockDir: string,
+  filePathList: string[],
+  helper?: IPluginContext["helper"],
+) => {
+  if (!filePathList.some((file) => path.extname(file) === ".ts")) return;
+  if (!helper) {
+    throw new Error("加载 TypeScript mock 文件需要 Taro 插件上下文");
+  }
 
-  const routeList = await loadFileList(filePathList);
-  routeList.forEach((route) => {
-    Object.assign(routeOptions, route.default);
+  const mockDirPrefix = mockDir.endsWith(path.sep)
+    ? mockDir
+    : `${mockDir}${path.sep}`;
+  helper.createSwcRegister({
+    only: [(filePath: string) => path.resolve(filePath).startsWith(mockDirPrefix)],
   });
+};
+
+export const loadRouteOptions = async (
+  options: MockServiceOptions = {},
+  helper?: IPluginContext["helper"],
+) => {
+  const { mocks, mockDir = DEFAULT_MOCK_SERVICE_OPTIONS.mockDir } = options;
+  if (mocks) {
+    routeOptions = { ...mocks };
+    return routeOptions;
+  }
+
+  const absoluteMockDir = path.resolve(process.cwd(), mockDir);
+  const filePathList = fs
+    .readdirSync(absoluteMockDir)
+    .filter((file) => [".ts", ".js"].includes(path.extname(file)))
+    .map((file) => path.join(absoluteMockDir, file));
+
+  registerTypeScriptMocks(absoluteMockDir, filePathList, helper);
+  const routeList = await loadFileList(filePathList);
+  const nextRouteOptions: RouteOptions = {};
+  routeList.forEach((route) => {
+    Object.assign(nextRouteOptions, route.default);
+  });
+  routeOptions = nextRouteOptions;
   return routeOptions;
 };
 
-export const getRouteByKey = (key: RouteKey) => routeOptions[key];
+export const getRouteByKey = (
+  key: RouteKey,
+): RouteOptions[RouteKey] | undefined => routeOptions[key];
