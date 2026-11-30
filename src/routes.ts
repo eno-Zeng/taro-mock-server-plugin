@@ -40,7 +40,7 @@ export const loadRouteOptions = async (
   const absoluteMockDir = path.resolve(process.cwd(), mockDir);
   const filePathList = fs
     .readdirSync(absoluteMockDir)
-    .filter((file) => [".ts", ".js"].includes(path.extname(file)))
+    .filter((file) => [".ts", ".js", ".json"].includes(path.extname(file)))
     .map((file) => path.join(absoluteMockDir, file));
 
   registerTypeScriptMocks(absoluteMockDir, filePathList, helper);

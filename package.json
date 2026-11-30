@@ -1,6 +1,6 @@
 {
   "name": "taro-mock-server-plugin",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Taro plugin for running a local mock HTTP server",
   "type": "commonjs",
   "main": "dist/index.js",

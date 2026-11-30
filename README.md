@@ -8,7 +8,7 @@
 
 - 支持 `GET`、`POST`、`PUT`、`DELETE`、`PATCH` 请求
 - 支持静态响应、同步或异步处理函数
-- 支持在 Taro 配置中内联定义接口，或从目录加载 `.ts`、`.js` 文件
+- 支持在 Taro 配置中内联定义接口，或从目录加载 `.ts`、`.js`、`.json` 文件
 - 支持 TypeScript Mock 文件和类型定义
 - 自动处理 JSON 请求体、查询参数和 JSON 响应
 - 内置 CORS 响应头
@@ -81,7 +81,7 @@ const mocks: RouteOptions = {
 export default mocks;
 ```
 
-每个文件必须通过 `export default` 导出一个路由对象。路由键由请求方法和请求路径组成，中间使用一个空格分隔。匹配前会将实际请求的方法统一转换为大写，因此不限制实际请求方法的大小写：
+`.ts` 和 `.js` 文件必须通过 `export default` 导出一个路由对象，`.json` 文件则直接定义路由对象。路由键由请求方法和请求路径组成，中间使用一个空格分隔。匹配前会将实际请求的方法统一转换为大写，因此不限制实际请求方法的大小写：
 
 ```ts
 const mocks = {
@@ -113,10 +113,11 @@ http://localhost:3000
 
 ### 从目录加载
 
-未配置 `mocks` 时，插件会读取 `mockDir` 配置的目录（默认为 `mock`）下的所有 `.ts` 和 `.js` 文件，并合并它们的默认导出。
+未配置 `mocks` 时，插件会读取 `mockDir` 配置的目录（默认为 `mock`）下的所有 `.ts`、`.js` 和 `.json` 文件，并合并其中的路由配置。
 
 - 仅读取目录第一层，不递归读取子目录。
-- 每个文件都应默认导出一个路由对象。
+- `.ts` 和 `.js` 文件需要默认导出路由对象，`.json` 文件直接定义路由对象。
+- JSON 文件仅适用于静态响应；需要动态处理函数时，请使用 `.ts` 或 `.js`。
 - 目录必须存在；未使用目录加载时，可改用内联 `mocks`。
 
 目录示例：
@@ -125,7 +126,19 @@ http://localhost:3000
 mock/
 ├── index.ts
 ├── user.ts
-└── order.js
+├── order.js
+└── product.json
+```
+
+例如 `mock/product.json`：
+
+```json
+{
+  "GET /api/products": {
+    "code": 0,
+    "data": []
+  }
+}
 ```
 
 ### 内联配置

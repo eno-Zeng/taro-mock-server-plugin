@@ -8,7 +8,7 @@ A Taro plugin for running a local HTTP mock server. After a Taro build completes
 
 - Supports `GET`, `POST`, `PUT`, `DELETE`, and `PATCH` requests
 - Supports static responses and synchronous or asynchronous handlers
-- Loads routes from inline Taro configuration or from `.ts` and `.js` files in a directory
+- Loads routes from inline Taro configuration or from `.ts`, `.js`, and `.json` files in a directory
 - Supports TypeScript mock files and exported type definitions
 - Handles JSON request bodies, query parameters, and JSON responses
 - Includes CORS response headers
@@ -82,7 +82,7 @@ const mocks: RouteOptions = {
 export default mocks;
 ```
 
-Each file must use `export default` to export a route object. A route key consists of an HTTP method and a request path, separated by one space. The incoming request method is converted to uppercase before matching, so its letter case is not restricted:
+`.ts` and `.js` files must use `export default` to export a route object, while `.json` files define the route object directly. A route key consists of an HTTP method and a request path, separated by one space. The incoming request method is converted to uppercase before matching, so its letter case is not restricted:
 
 ```ts
 const mocks = {
@@ -114,10 +114,11 @@ For example, `GET http://localhost:3000/api/user` returns the response configure
 
 ### Loading from a directory
 
-When `mocks` is not configured, the plugin reads every `.ts` and `.js` file in the directory specified by `mockDir` (which defaults to `mock`) and merges their default exports.
+When `mocks` is not configured, the plugin reads every `.ts`, `.js`, and `.json` file in the directory specified by `mockDir` (which defaults to `mock`) and merges their route definitions.
 
 - Only the first level of the directory is read; subdirectories are not traversed.
-- Each file must default-export a route object.
+- `.ts` and `.js` files must default-export a route object, while `.json` files define the route object directly.
+- JSON files are suitable for static responses only. Use `.ts` or `.js` when a dynamic handler is needed.
 - TypeScript files are loaded using the SWC registration helper provided by Taro.
 - The directory must exist. Use inline `mocks` instead if directory loading is not needed.
 
@@ -127,7 +128,19 @@ Example directory:
 mock/
 ├── index.ts
 ├── user.ts
-└── order.js
+├── order.js
+└── product.json
+```
+
+For example, `mock/product.json` can contain:
+
+```json
+{
+  "GET /api/products": {
+    "code": 0,
+    "data": []
+  }
+}
 ```
 
 ### Inline configuration
