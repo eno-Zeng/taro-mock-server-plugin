@@ -1,17 +1,17 @@
 import type { IPluginContext } from "@tarojs/service";
 import type { MockServiceOptions } from "./type";
-import MockService from "./service";
+import { startServe, stopServer } from "./server";
 
 export type { MockServiceOptions } from "./type"; 
 
-const onStopService = (Service: MockService) => {
-  process.on("exit", Service.stop);
+const onStopService = () => {
+  process.on("exit", stopServer);
   process.on("SIGINT", () => {
-    Service.stop();
+    stopServer();
     process.exit(0);
   });
   process.on("SIGTERM", () => {
-    Service.stop();
+    stopServer();
     process.exit(0);
   });
 };
@@ -31,13 +31,9 @@ export default (ctx: IPluginContext, options: MockServiceOptions) => {
     });
   });
 
-  let isServerStarted = false;
-  ctx.onBuildComplete(() => {
-    if (isServerStarted) return;
-    const Service = new MockService(ctx, options);
-    Service.start();
-    isServerStarted = true;
 
-    onStopService(Service);
+  ctx.onBuildComplete(async () => {
+    await startServe(ctx, options);
+    onStopService();
   });
 };
