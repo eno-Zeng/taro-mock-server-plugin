@@ -1,0 +1,44 @@
+{
+  "name": "taro-mock-server-plugin",
+  "version": "0.1.0",
+  "description": "Taro plugin for running a local mock HTTP server",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eno-Zeng/taro-mock-server-plugin.git"
+  },
+  "keywords": [
+    "taro",
+    "taro-plugin",
+    "mock",
+    "mock-server"
+  ],
+  "type": "commonjs",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "require": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node build.js",
+    "prepack": "npm run build"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "peerDependencies": {
+    "@tarojs/service": "^3.6.0 || ^4.0.0"
+  },
+  "devDependencies": {
+    "@tarojs/service": "^4.0.0",
+    "@types/node": "^18.19.0",
+    "typescript": "^5.0.0"
+  }
+}
