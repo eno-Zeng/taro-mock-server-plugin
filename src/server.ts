@@ -3,6 +3,7 @@ import type { MockServiceOptions, RouteKey } from "./type";
 import { DEFAULT_MOCK_SERVICE_OPTIONS } from "./constants";
 import http from "http";
 import { loadRouteOptions, getRouteByKey } from "./routes";
+import { log } from "./log";
 
 class InvalidRequestBodyError extends Error {}
 
@@ -56,16 +57,18 @@ const handleNotFoundRequest = (res: http.ServerResponse) => {
 const getResponse = async (
   route: Exclude<ReturnType<typeof getRouteByKey>, undefined>,
   req: http.IncomingMessage,
+  logEnabled: boolean,
 ) => {
   if (typeof route !== "function") return route;
   const body = await getRequestBody(req);
-  console.log("Mock 请求参数: ", body);
+  log(logEnabled, "Mock 请求参数: ", body);
   return await route(body, req.headers);
 };
 
 const handleRequest = async (
   req: http.IncomingMessage,
   res: http.ServerResponse,
+  logEnabled: boolean,
 ) => {
   const { method = "GET" } = req;
   const { pathname } = getRequestUrl(req);
@@ -73,16 +76,19 @@ const handleRequest = async (
   if (method === "OPTIONS") return handleOptionsRequest(res);
 
   const key = `${method.toUpperCase()} ${pathname}` as RouteKey;
-  console.log("Mock 请求: ", key);
+  log(logEnabled, "Mock 请求: ", key);
 
   const route = getRouteByKey(key);
   if (route === undefined) return handleNotFoundRequest(res);
 
-  const result = await getResponse(route, req);
+  const result = await getResponse(route, req, logEnabled);
   const responseBody = JSON.stringify(result) ?? "";
   res.statusCode = 200;
   res.end(responseBody);
-  console.log(`Mock 请求 ${key} 处理完成, 返回结果: ${responseBody}`);
+  log(
+    logEnabled,
+    `Mock 请求 ${key} 处理完成, 返回结果: ${responseBody}`,
+  );
 };
 
 const handleRequestError = (error: unknown, res: http.ServerResponse) => {
@@ -109,6 +115,7 @@ export const startServe = async (
   await loadRouteOptions(options, ctx.helper);
   const host = options.host ?? DEFAULT_MOCK_SERVICE_OPTIONS.host;
   const port = options.port ?? DEFAULT_MOCK_SERVICE_OPTIONS.port;
+  const logEnabled = options.log ?? DEFAULT_MOCK_SERVICE_OPTIONS.log;
   const currentServer = http.createServer((req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader(
@@ -120,7 +127,7 @@ export const startServe = async (
       "Content-Type, Authorization",
     );
     res.setHeader("Content-Type", "application/json");
-    void handleRequest(req, res).catch((error) => {
+    void handleRequest(req, res, logEnabled).catch((error) => {
       handleRequestError(error, res);
     });
   });
@@ -131,7 +138,7 @@ export const startServe = async (
   });
   currentServer.on("close", () => {
     if (server === currentServer) server = null;
-    console.log("mock 服务已停止");
+    log(logEnabled, "mock 服务已停止");
   });
 
   await new Promise<void>((resolve, reject) => {
@@ -142,7 +149,7 @@ export const startServe = async (
     currentServer.once("error", onStartupError);
     currentServer.listen(port, host, () => {
       currentServer.off("error", onStartupError);
-      console.log(`mock 服务启动成功，地址：http://${host}:${port}`);
+      log(logEnabled, `mock 服务启动成功，地址：http://${host}:${port}`);
       resolve();
     });
   });
