@@ -12,6 +12,7 @@
 - 支持 TypeScript Mock 文件和类型定义
 - 自动处理 JSON 请求体、查询参数和 JSON 响应
 - 内置 CORS 响应头
+- 支持通过 `log` 配置开启服务与请求日志
 
 ## 环境要求
 
@@ -46,6 +47,7 @@ export default {
         host: "localhost",
         port: 3000,
         mockDir: "mock",
+        log: true,
       },
     ],
   ],
@@ -110,6 +112,22 @@ http://localhost:3000
 | `port` | `number` | `3000` | Mock 服务监听端口 |
 | `mockDir` | `string` | `"mock"` | Mock 文件目录，相对于执行 Taro 命令时的工作目录解析 |
 | `mocks` | `RouteOptions` | `undefined` | 内联路由配置；设置后不会加载 `mockDir` |
+| `log` | `boolean` | `false` | 是否输出服务启动、请求、响应和停止等常规日志 |
+
+### 日志
+
+默认不输出常规日志。需要排查 Mock 请求时，可在插件配置中设置 `log: true`：
+
+```ts
+{
+  host: "localhost",
+  port: 3000,
+  mockDir: "mock",
+  log: true,
+}
+```
+
+开启后，插件会输出服务启动与停止、请求路由、传给动态处理函数的请求体或查询参数，以及成功响应结果。请求处理和服务运行错误仍会输出错误日志，不受 `log` 开关影响。
 
 ### 从目录加载
 

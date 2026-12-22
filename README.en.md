@@ -13,6 +13,7 @@ A Taro plugin for running a local HTTP mock server. After a Taro build completes
 - Handles JSON request bodies, query parameters, and JSON responses
 - Includes CORS response headers
 - Automatically closes the server when the process exits
+- Provides optional service and request logging through the `log` option
 
 ## Requirements
 
@@ -47,6 +48,7 @@ export default {
         host: "localhost",
         port: 3000,
         mockDir: "mock",
+        log: true,
       },
     ],
   ],
@@ -111,6 +113,22 @@ For example, `GET http://localhost:3000/api/user` returns the response configure
 | `port` | `number` | `3000` | Port on which the mock server listens |
 | `mockDir` | `string` | `"mock"` | Mock file directory, resolved relative to the working directory where the Taro command runs |
 | `mocks` | `RouteOptions` | `undefined` | Inline route configuration; when set, `mockDir` is not loaded |
+| `log` | `boolean` | `false` | Enables service startup, request, response, and shutdown logs |
+
+### Logging
+
+Routine logs are disabled by default. To inspect mock requests, enable `log` in the plugin configuration:
+
+```ts
+{
+  host: "localhost",
+  port: 3000,
+  mockDir: "mock",
+  log: true,
+}
+```
+
+When enabled, the plugin logs service startup and shutdown, request route keys, request bodies or query parameters passed to dynamic handlers, and successful response bodies. Request-handling and server errors are still logged regardless of this option.
 
 ### Loading from a directory
 
@@ -229,12 +247,3 @@ import type {
   RouteOptions,
 } from "taro-mock-server-plugin";
 ```
-
-## Local Development
-
-```bash
-npm install
-npm run build
-```
-
-Build artifacts are written to `dist`. The `prepack` script also runs the build automatically when packing the package.
