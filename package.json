@@ -27,6 +27,7 @@
     "dist"
   ],
   "scripts": {
+    "prebuild": "npm test",
     "build": "node build.js",
     "test": "tsx --test test/plugin.integration.test.ts",
     "prepack": "npm run build"
