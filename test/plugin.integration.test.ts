@@ -20,7 +20,7 @@ describe("mock 服务测试", async () => {
     });
   })
 
-  await test("mock 服务启动测试", async (t) => {
+  await test("服务启动测试", async (t) => {
     t.after(() => {
       stopServer();
     })
@@ -31,15 +31,12 @@ describe("mock 服务测试", async () => {
       }
     }]);
     await simulationTaroServer.start();
-    console.log('mock 服务启动测试-taro 服务启动')
     
     const { host, port } = commonOptions;
     const baseUrl = `http://${host}:${port}`;
     try {
-      console.log('mock 服务启动测试-测试 / 接口')
       const res = await fetch(`${baseUrl}/`);
       assert.equal(res.ok, true, "Mock 服务启动失败");
-      console.log('mock 服务启动测试-测试 / 接口-通过')
     } catch (error) {
       console.error(chalk.red(error));
       throw error;
@@ -139,5 +136,5 @@ describe("mock 服务测试", async () => {
         throw error;
       }
     });
-  })
+  });
 })
