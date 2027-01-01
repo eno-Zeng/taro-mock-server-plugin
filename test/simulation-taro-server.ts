@@ -27,7 +27,7 @@ export default class SimulationTaroServer {
         if (!options) return;
         const { error, value } = schema.validate(options);
         if (error) {
-          console.error(chalk.red("Mock 服务插件选项验证失败"));
+          // console.error(chalk.red("Mock 服务插件选项验证失败"));
           throw error;
         }
         return value;
