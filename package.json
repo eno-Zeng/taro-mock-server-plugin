@@ -40,6 +40,7 @@
   },
   "devDependencies": {
     "@tarojs/service": "^4.0.0",
+    "@types/chalk": "^0.4.31",
     "@types/node": "^18.19.0",
     "tsx": "^4.23.16",
     "typescript": "^5.0.0"
