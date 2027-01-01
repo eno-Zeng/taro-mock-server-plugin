@@ -1,6 +1,6 @@
 import chalk from "chalk";
 import assert from "node:assert/strict";
-import { describe, after, test } from "node:test";
+import { describe, test } from "node:test";
 import TaroPlugin from "../src/index";
 import { stopServer } from "../src/server";
 import SimulationTaroServer from "./simulation-taro-server";
@@ -14,12 +14,6 @@ const commonOptions = {
 };
 
 describe("mock 服务测试", async () => {
-  after(() => {
-    setTimeout(() => {
-      process.exit(0);
-    });
-  })
-
   await test("服务启动测试", async (t) => {
     t.after(() => {
       stopServer();
