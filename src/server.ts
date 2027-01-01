@@ -4,6 +4,8 @@ import { DEFAULT_MOCK_SERVICE_OPTIONS } from "./constants";
 import http from "http";
 import { loadRouteOptions, getRouteByKey } from "./routes";
 import { useLogger } from "./log";
+import chalk from "chalk";
+
 
 const { logger, initLogger } = useLogger();
 
@@ -40,7 +42,7 @@ const getRequestBody = async (req: http.IncomingMessage): Promise<any> => {
       }
     });
     req.on("error", (err) => {
-      console.error("Mock 服务请求体读取错误:", err);
+      logger(chalk.red("Mock 服务请求体读取错误:", err as any));
       reject(err);
     });
   });
@@ -91,7 +93,7 @@ const handleRequest = async (
 };
 
 const handleRequestError = (error: unknown, res: http.ServerResponse) => {
-  console.error("Mock 请求处理失败:", error);
+  logger(chalk.red("Mock 请求处理失败:", error as any));
   if (res.headersSent) {
     res.end();
     return;
@@ -133,7 +135,7 @@ export const startServe = async (
   server = currentServer;
 
   currentServer.on("error", (error) => {
-    console.error("mock 服务运行错误:", error);
+    logger(chalk.red("mock 服务运行错误:", error as any));
   });
   currentServer.on("close", () => {
     if (server === currentServer) server = null;
