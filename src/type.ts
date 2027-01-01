@@ -21,5 +21,6 @@ export interface MockServiceOptions {
   port?: number;
   mocks?: RouteOptions;
   mockDir?: string;
+  log?: boolean;
 }
 

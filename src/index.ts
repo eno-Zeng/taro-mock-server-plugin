@@ -30,6 +30,7 @@ export default (ctx: IPluginContext, options: MockServiceOptions = {}) => {
       port: joi.number().default(DEFAULT_MOCK_SERVICE_OPTIONS.port),
       mocks: joi.object().pattern(joi.string(), joi.any()),
       mockDir: joi.string().default(DEFAULT_MOCK_SERVICE_OPTIONS.mockDir),
+      log: joi.boolean().default(DEFAULT_MOCK_SERVICE_OPTIONS.log),
     });
   });
 

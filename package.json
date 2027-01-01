@@ -27,7 +27,9 @@
     "dist"
   ],
   "scripts": {
+    "prebuild": "npm test",
     "build": "node build.js",
+    "test": "tsx --test test/plugin.integration.test.ts",
     "prepack": "npm run build"
   },
   "engines": {
@@ -38,7 +40,12 @@
   },
   "devDependencies": {
     "@tarojs/service": "^4.0.0",
+    "@types/chalk": "^0.4.31",
     "@types/node": "^18.19.0",
+    "tsx": "^4.23.16",
     "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "chalk": "^6.0.1"
   }
 }

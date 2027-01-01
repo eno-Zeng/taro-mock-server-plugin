@@ -3,6 +3,11 @@ import type { MockServiceOptions, RouteKey } from "./type";
 import { DEFAULT_MOCK_SERVICE_OPTIONS } from "./constants";
 import http from "http";
 import { loadRouteOptions, getRouteByKey } from "./routes";
+import { useLogger } from "./log";
+import chalk from "chalk";
+
+
+const { logger, initLogger } = useLogger();
 
 class InvalidRequestBodyError extends Error {}
 
@@ -37,7 +42,7 @@ const getRequestBody = async (req: http.IncomingMessage): Promise<any> => {
       }
     });
     req.on("error", (err) => {
-      console.error("Mock 服务请求体读取错误:", err);
+      logger(chalk.red("Mock 服务请求体读取错误:", err as any));
       reject(err);
     });
   });
@@ -59,7 +64,7 @@ const getResponse = async (
 ) => {
   if (typeof route !== "function") return route;
   const body = await getRequestBody(req);
-  console.log("Mock 请求参数: ", body);
+  logger("Mock 请求参数: ", body);
   return await route(body, req.headers);
 };
 
@@ -73,7 +78,7 @@ const handleRequest = async (
   if (method === "OPTIONS") return handleOptionsRequest(res);
 
   const key = `${method.toUpperCase()} ${pathname}` as RouteKey;
-  console.log("Mock 请求: ", key);
+  logger("Mock 请求: ", key);
 
   const route = getRouteByKey(key);
   if (route === undefined) return handleNotFoundRequest(res);
@@ -82,11 +87,13 @@ const handleRequest = async (
   const responseBody = JSON.stringify(result) ?? "";
   res.statusCode = 200;
   res.end(responseBody);
-  console.log(`Mock 请求 ${key} 处理完成, 返回结果: ${responseBody}`);
+  logger(
+    `Mock 请求 ${key} 处理完成, 返回结果: ${responseBody}`,
+  );
 };
 
 const handleRequestError = (error: unknown, res: http.ServerResponse) => {
-  console.error("Mock 请求处理失败:", error);
+  logger(chalk.red("Mock 请求处理失败:", error as any));
   if (res.headersSent) {
     res.end();
     return;
@@ -106,6 +113,7 @@ export const startServe = async (
   ctx: IPluginContext,
   options: MockServiceOptions = {},
 ) => {
+  initLogger(options.log ?? DEFAULT_MOCK_SERVICE_OPTIONS.log);
   await loadRouteOptions(options, ctx.helper);
   const host = options.host ?? DEFAULT_MOCK_SERVICE_OPTIONS.host;
   const port = options.port ?? DEFAULT_MOCK_SERVICE_OPTIONS.port;
@@ -127,11 +135,11 @@ export const startServe = async (
   server = currentServer;
 
   currentServer.on("error", (error) => {
-    console.error("mock 服务运行错误:", error);
+    logger(chalk.red("mock 服务运行错误:", error as any));
   });
   currentServer.on("close", () => {
     if (server === currentServer) server = null;
-    console.log("mock 服务已停止");
+    logger("mock 服务已停止");
   });
 
   await new Promise<void>((resolve, reject) => {
@@ -142,7 +150,7 @@ export const startServe = async (
     currentServer.once("error", onStartupError);
     currentServer.listen(port, host, () => {
       currentServer.off("error", onStartupError);
-      console.log(`mock 服务启动成功，地址：http://${host}:${port}`);
+      logger(`mock 服务启动成功，地址：http://${host}:${port}`);
       resolve();
     });
   });
