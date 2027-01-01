@@ -1,5 +1,5 @@
 export const useLogger = () => {
-  let enabledLogger = true;
+  let enabledLogger = false;
   const logger = (...args: Parameters<typeof console.log>) => {
     if (!enabledLogger) return;
     console.log(...args);
